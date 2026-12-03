@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Operation Risallaman</title><style>
+:root{--roed:#9e1b24;--gran:#12342a;--floede:#fbf4e6;--guld:#d8a84e;--tekst:#2b1d16}
+*{box-sizing:border-box}
+body{margin:0;background:var(--gran);color:var(--tekst);font:17px/1.55 Georgia,serif;min-height:100vh}
+main{max-width:680px;margin:0 auto;padding:24px 16px 60px}
+header{text-align:center;color:var(--floede);padding:12px 0 8px}
+h1{font-size:clamp(2rem,8vw,3.2rem);margin:8px 0;color:var(--guld);line-height:1.15}
+h2{margin:0 0 8px;font-size:1.25rem;color:var(--roed)}
+.kort{background:var(--floede);border-radius:14px;padding:20px;margin:16px 0;border-top:6px solid var(--roed)}
+.laast{opacity:.55;border-top-color:#777}
+.dato{font-size:.85rem;opacity:.7;margin:0}
+p{white-space:pre-line}
+input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #b9a98c;border-radius:8px;background:#fff;color:var(--tekst)}
+button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px;padding:10px 18px;margin-top:8px;cursor:pointer}
+.hint{background:#fff;border:2px dashed var(--guld);border-radius:10px;padding:12px;margin-top:10px}
+.fejl{color:var(--roed)}
+</style></head>
+<body><main>
+<header><div style="font-size:3rem">🎅</div><h1>Operation Risallaman</h1><p id="intro"></p><p id="status"></p></header>
+<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Lad som om datoen er: <input type="date" id="testdato"></label></div>
+<section id="hints" class="kort" hidden><h2>🔎 Dine spor indtil nu</h2><ol id="hintliste"></ol></section>
+<div id="liste"></div>
+</main>
+<script src="gaader.js"></script>
+<script>
+function norm(s){return s.normalize('NFC').toLowerCase().trim().replace(/^(en|et)\s+/,'').replace(/[^\p{L}\p{N}]/gu,'')}
+async function noegle(svar,salt){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(norm(svar)),'PBKDF2',false,['deriveKey']);
+return crypto.subtle.deriveKey({name:'PBKDF2',salt,iterations:150000,hash:'SHA-256'},k,{name:'AES-GCM',length:256},false,['encrypt','decrypt'])}
+
+const $=id=>document.getElementById(id);
+const el=(tag,txt,cls)=>{const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+const gemt=(()=>{try{return JSON.parse(localStorage.getItem('risallaman'))||{}}catch(e){return {}}})();
+const husk=()=>{try{localStorage.setItem('risallaman',JSON.stringify(gemt))}catch(e){}};
+const fundne={};
+async function laasOp(g,svar){
+  for(const l of g.laase){
+    try{const k=await noegle(svar,b64(l.s));
+      return new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(l.iv)},k,b64(l.d)));
+    }catch(e){}
+  }
+  return null;
+}
+function visHints(){
+  const nr=Object.keys(fundne).sort((a,b)=>a-b);
+  $('hints').hidden=!nr.length;
+  $('hintliste').replaceChildren(...nr.map(i=>{const li=el('li',fundne[i]);li.value=Number(i)+1;return li}));
+}
+const aabner=g=>new Date(g.dato+'T'+(NISSE.klokken||'00:00')+':00');
+const pænDato=d=>d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
+let omgang=0;
+async function tegn(){
+  const denne=++omgang;
+  const test=$('testdato').value;
+  const nu=test?new Date(test+'T23:59:00'):new Date();
+  $('liste').replaceChildren();
+  for(const k in fundne)delete fundne[k];
+  visHints();
+  const aabne=NISSE.gaader.filter(g=>aabner(g)<=nu).length;
+  $('status').textContent=aabne+' af '+NISSE.gaader.length+' gåder er låst op';
+  const kort=NISSE.gaader.map((g,i)=>{
+    const aaben=aabner(g)<=nu;
+    const k=el('article','',aaben?'kort':'kort laast');
+    k.append(el('p',pænDato(aabner(g)),'dato'),el('h2',(aaben?'':'🔒 ')+'Gåde '+(i+1)+(aaben?': '+g.titel:'')));
+    return k;
+  });
+  // nyeste åbne gåde øverst, derefter de låste i rækkefølge
+  $('liste').append(...kort.slice(0,aabne).reverse(),...kort.slice(aabne));
+  for(let i=0;i<aabne;i++){
+    const g=NISSE.gaader[i],k=kort[i];
+    const form=el('form'),felt=el('input'),besked=el('p','','fejl');
+    felt.placeholder='Skriv dit svar';felt.required=true;felt.setAttribute('aria-label','Svar på gåde '+(i+1));
+    form.append(felt,el('button','Tjek svaret'),besked);
+    k.append(el('p',g.tekst),form);
+    const loest=hint=>{form.replaceWith(el('div','✅ Løst! Dit hint: '+hint,'hint'));fundne[i]=hint;visHints()};
+    form.onsubmit=async e=>{
+      e.preventDefault();besked.textContent='Nisserne tjekker…';
+      const hint=await laasOp(g,felt.value);
+      if(denne!==omgang)return;
+      if(hint===null){besked.textContent='Ikke helt. Prøv igen!';return}
+      gemt[g.dato]=felt.value;husk();loest(hint);
+    };
+    if(gemt[g.dato])laasOp(g,gemt[g.dato]).then(h=>{if(denne===omgang&&h!==null)loest(h)});
+  }
+}
+$('intro').textContent=NISSE.intro;
+if(location.protocol==='file:'){$('test').hidden=false;$('testdato').onchange=tegn}
+tegn();
+</script></body></html>
