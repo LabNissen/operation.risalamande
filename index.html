@@ -16,8 +16,39 @@ input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #b9a98c;bor
 button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px;padding:10px 18px;margin-top:8px;cursor:pointer}
 .hint{background:#fff;border:2px dashed var(--guld);border-radius:10px;padding:12px;margin-top:10px}
 .fejl{color:var(--roed)}
-</style></head>
-<body><main>
+</style><style>
+#intro-side{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px;overflow:hidden;text-align:center;color:#fbf4e6;background:radial-gradient(circle at 50% 45%,#1f5a46,#07170f 75%);transition:opacity .7s}
+#intro-side.vaek{opacity:0;pointer-events:none}
+#intro-side h2{color:#d8a84e;font-size:clamp(1.9rem,8vw,3rem);margin:0;line-height:1.15}
+#intro-side p{margin:0;letter-spacing:.08em}
+#konvolut{position:relative;width:min(340px,86vw);aspect-ratio:3/2;margin:105px 0 0;padding:0;background:none;border:0;perspective:900px;animation:vip 2.4s ease-in-out infinite;filter:drop-shadow(0 18px 24px #0009)}
+#konvolut span{position:absolute;display:block}
+.bag{inset:0;background:#b8976a;border-radius:6px}
+.brev{left:6%;right:6%;top:8%;height:84%;z-index:1;background:#fbf4e6;color:#9e1b24;border-radius:4px;padding-top:9%;font:bold 1.15rem/1.4 Georgia,serif;transition:transform .8s .6s}
+.for{inset:0;z-index:2;background:#e9d3a8;border-radius:6px;clip-path:polygon(0 0,50% 55%,100% 0,100% 100%,0 100%)}
+.fold{inset:0;z-index:2;background:#dfc593;clip-path:polygon(0 100%,50% 48%,100% 100%)}
+.klap{left:0;top:0;width:100%;height:60%;z-index:3;transform-origin:top;transition:transform .6s,z-index 0s .3s}
+.klap::before{content:"";position:absolute;inset:0;background:#d4b47c;clip-path:polygon(0 0,100% 0,50% 100%)}
+.segl{left:calc(50% - 32px);top:calc(60% - 38px);width:64px;height:64px;z-index:4;border-radius:50%;background:radial-gradient(circle at 35% 30%,#d9434c,#7d0f17);box-shadow:0 3px 6px #0007,inset 0 0 0 5px #0002;color:#f4d58d;font:bold 1.8rem/64px Georgia,serif;transition:opacity .3s,transform .3s}
+#konvolut.aaben{animation:none}
+.aaben .segl{opacity:0;transform:scale(1.7)}
+.aaben .klap{transform:rotateX(180deg);z-index:0}
+.aaben .brev{transform:translateY(-55%)}
+.fnug{position:absolute;top:-5vh;color:#fff;pointer-events:none;animation:sne linear infinite}
+@keyframes sne{to{transform:translate(30px,112vh) rotate(360deg)}}
+@keyframes vip{50%{transform:translateY(-10px) rotate(-1.5deg)}}
+@media (prefers-reduced-motion:reduce){#konvolut{animation:none}.fnug{display:none}#intro-side *,#intro-side *::before{transition:none!important}}
+</style>
+</head>
+<body>
+<div id="intro-side">
+<div><p>TOPHEMMELIGT</p><h2>Operation Risallaman</h2></div>
+<button id="konvolut" type="button" aria-label="Åbn konvolutten">
+<span class="bag"></span><span class="brev">Din mission<br>begynder nu 🎅</span><span class="for"></span><span class="fold"></span><span class="klap"></span><span class="segl">N</span>
+</button>
+<p>Tryk på konvolutten, hvis du tør</p>
+</div>
+<main>
 <header><div style="font-size:3rem">🎅</div><h1>Operation Risallaman</h1><p id="intro"></p><p id="status"></p></header>
 <div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Lad som om datoen er: <input type="date" id="testdato"></label></div>
 <section id="hints" class="kort" hidden><h2>🔎 Dine spor indtil nu</h2><ol id="hintliste"></ol></section>
@@ -88,4 +119,15 @@ async function tegn(){
 $('intro').textContent=NISSE.intro;
 if(location.protocol==='file:'){$('test').hidden=false;$('testdato').onchange=tegn}
 tegn();
-</script></body></html>
+</script><script>
+(()=>{
+const side=document.getElementById('intro-side'),k=document.getElementById('konvolut'),main=document.querySelector('main');
+main.inert=true;document.body.style.overflow='hidden';
+for(let i=0;i<45;i++){const f=document.createElement('span');f.className='fnug';f.textContent='❄';
+f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.25+Math.random()*.6};animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;side.append(f)}
+k.onclick=()=>{k.onclick=null;k.classList.add('aaben');
+setTimeout(()=>side.classList.add('vaek'),2400);
+setTimeout(()=>{side.remove();main.inert=false;document.body.style.overflow=''},3100)};
+})();
+</script>
+</body></html>
