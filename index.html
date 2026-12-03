@@ -116,16 +116,28 @@ const lyd = (() => {
     master=ctx.createGain(); master.gain.value=0.8; master.connect(ctx.destination);
     musikGain=ctx.createGain(); musikGain.gain.value=0.34; musikGain.connect(master);
     effektGain=ctx.createGain(); effektGain.gain.value=0.75; effektGain.connect(master);
-    const filter=ctx.createBiquadFilter(); filter.type='lowpass'; filter.frequency.value=520; filter.Q.value=0.6;
-    filter.connect(musikGain);
-    // Mørk, rolig ambient-klang med bløde, svævende toner.
-    [110,164.81,220,329.63].forEach((freq,i)=>{
+    // Varm juleklang: bløde strygere/klaver-pad i mellemregistret – ikke en dominerende basdrone.
+    const padFilter=ctx.createBiquadFilter();
+    padFilter.type='lowpass'; padFilter.frequency.value=1500; padFilter.Q.value=0.45;
+    padFilter.connect(musikGain);
+    const padGain=ctx.createGain(); padGain.gain.value=0.18; padGain.connect(padFilter);
+    ctx._padGain=padGain;
+    // Rolige akkorder i C, G, Am og F giver en lys, hyggelig julefornemmelse.
+    const chords=[
+      [261.63,329.63,392.00,493.88],
+      [196.00,246.94,293.66,392.00],
+      [220.00,261.63,329.63,440.00],
+      [174.61,220.00,261.63,349.23]
+    ];
+    ctx._chords=chords;
+    chords[0].forEach((freq,i)=>{
       const osc=ctx.createOscillator(), gain=ctx.createGain();
-      osc.type=i===3?'sine':'triangle'; osc.frequency.value=freq;
-      gain.gain.value=[0.16,0.10,0.055,0.025][i];
-      osc.connect(gain); gain.connect(filter); osc.start(); musikNoder.push(osc);
+      osc.type='sine'; osc.frequency.value=freq;
+      gain.gain.value=[0.035,0.026,0.022,0.012][i];
+      osc.connect(gain); gain.connect(padGain); osc.start(); musikNoder.push(osc);
     });
-    ctx._musicFilter=filter;
+    ctx._padOscs=musikNoder.slice();
+    ctx._musicFilter=padFilter;
     const volume=document.getElementById('lydstyrke');
     if(volume) volume.addEventListener('input',()=>{if(master) master.gain.setTargetAtTime(Number(volume.value)/100,ctx.currentTime,0.04)});
     if(master) master.gain.value=Number(volume?.value||35)/100;
@@ -169,16 +181,27 @@ const lyd = (() => {
   function startMusic(){
     resume().then(()=>{
       if(!ctx||!musikAktiv||musikTimer!==null)return;
-      musikGain.gain.setTargetAtTime(0.34,ctx.currentTime,0.8);
-      // Små klokketoner med god afstand, så gåderne stadig er i fokus.
-      toneIndex=0;
-      musikTimer=window.setInterval(()=>{
+      musikGain.gain.setTargetAtTime(0.62,ctx.currentTime,1.2);
+      // Skru pad-akkorderne blødt op og lad en lille julemelodi spille på klokker/celesta.
+      const bellNotes=[659.25,783.99,880.00,783.99,659.25,587.33,523.25,587.33,
+                       659.25,783.99,987.77,880.00,783.99,659.25,587.33,523.25];
+      const bassNotes=[130.81,98.00,110.00,87.31]; // meget afdæmpet harmonisk bund
+      let step=0;
+      const playPhrase=()=>{
         if(!ctx||!musikAktiv)return;
-        const t=ctx.currentTime+0.02;
-        note(melodi[toneIndex%melodi.length],t,2.1,0.018,'sine',musikGain);
-        toneIndex++;
-      },6200);
-      note(659.25,ctx.currentTime+0.2,2.2,0.018,'sine',musikGain);
+        const t=ctx.currentTime+0.03;
+        const chordIndex=Math.floor(step/4)%4;
+        // Et diskret, varmt akkordfundament.
+        note(bassNotes[chordIndex],t,1.7,0.009,'sine',musikGain);
+        // Klare, bløde klokketoner med lidt variation i længden.
+        note(bellNotes[step%bellNotes.length],t,1.35,0.025,'sine',musikGain);
+        if(step%2===0) note(bellNotes[(step+2)%bellNotes.length]*2,t+0.16,0.75,0.008,'sine',musikGain);
+        // Små, stille pizzicato-agtige toner giver mere juleeventyr end mørk drone.
+        if(step%4===0) note([392,493.88,440,349.23][chordIndex],t+0.32,0.55,0.012,'triangle',musikGain);
+        step++;
+      };
+      playPhrase();
+      musikTimer=window.setInterval(playPhrase,1250);
     }).catch(()=>{});
   }
   function stopMusic(){
