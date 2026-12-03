@@ -16,6 +16,10 @@ input,textarea{width:100%;font:inherit;padding:10px;border:1px solid #b9a98c;bor
 button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px;padding:10px 18px;margin-top:8px;cursor:pointer}
 .hint{background:#fff;border:2px dashed var(--guld);border-radius:10px;padding:12px;margin-top:10px}
 .fejl{color:var(--roed)}
+.skrivemaskine{white-space:pre-line}
+.skrivemaskine.skriver{border-right:2px solid var(--guld);padding-right:3px;animation:markoer .75s steps(1) infinite}
+@keyframes markoer{50%{border-color:transparent}}
+@media (prefers-reduced-motion:reduce){.skrivemaskine.skriver{border-right:0;animation:none}}
 </style><style>
 #intro-side{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px;overflow:hidden;text-align:center;color:#fbf4e6;background:radial-gradient(circle at 50% 45%,#1f5a46,#07170f 75%);transition:opacity .7s}
 #intro-side.vaek{opacity:0;pointer-events:none}
@@ -87,6 +91,32 @@ async function laasOp(g,svar){
   }
   return null;
 }
+function skrivemaskine(element, tekst){
+  element.classList.add('skrivemaskine');
+  element.dataset.tekst=tekst;
+  element.textContent='';
+}
+function afspilSkrivemaskine(){
+  const reduceret=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  document.querySelectorAll('.skrivemaskine').forEach(element=>{
+    const tekst=element.dataset.tekst||'';
+    if(reduceret){element.textContent=tekst;return}
+    element.textContent='';
+    element.classList.add('skriver');
+    let position=0;
+    const skrivNaeste=()=>{
+      if(position<tekst.length){
+        const tegn=tekst.charAt(position++);
+        element.textContent+=tegn;
+        const pause=(tegn==='.'||tegn==='!'||tegn==='?')?180:(tegn==='\\n'?100:24);
+        setTimeout(skrivNaeste,pause);
+      }else{
+        element.classList.remove('skriver');
+      }
+    };
+    skrivNaeste();
+  });
+}
 function visHints(){
   const nr=Object.keys(fundne).sort((a,b)=>a-b);
   $('hints').hidden=!nr.length;
@@ -115,7 +145,7 @@ async function tegn(){
     const form=el('form'),felt=el('input'),besked=el('p','','fejl');
     felt.placeholder='Skriv dit svar';felt.required=true;felt.setAttribute('aria-label','Svar på gåde '+(i+1));
     form.append(felt,el('button','Tjek svaret'),besked);
-    k.append(el('p',g.tekst),form);
+    const gaadeTekst=el('p');skrivemaskine(gaadeTekst,g.tekst);k.append(gaadeTekst,form);
     const loest=hint=>{form.replaceWith(el('div','✅ Løst! Dit hint: '+hint,'hint'));fundne[i]=hint;visHints()};
     form.onsubmit=async e=>{
       e.preventDefault();besked.textContent='Nisserne tjekker…';
@@ -127,7 +157,7 @@ async function tegn(){
     if(gemt[g.laase[0].s])laasOp(g,gemt[g.laase[0].s]).then(h=>{if(denne===omgang&&h!==null)loest(h)});
   }
 }
-$('intro').textContent=NISSE.intro;
+skrivemaskine($('intro'),NISSE.intro);
 if(location.protocol==='file:'){$('test').hidden=false;$('testantal').oninput=tegn}
 const a=document.createElement('script');a.src='aktiv.js'+(location.protocol==='file:'?'':'?t='+Date.now());
 a.onload=a.onerror=tegn;document.body.append(a);
@@ -154,7 +184,7 @@ for(let i=0;i<45;i++){const f=document.createElement('span');f.className='fnug';
 f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.25+Math.random()*.6};animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;side.append(f)}
 k.onclick=()=>{if(!adgangGodkendt)return;k.onclick=null;k.classList.add('aaben');
 setTimeout(()=>side.classList.add('vaek'),2400);
-setTimeout(()=>{side.remove();main.inert=false;document.body.style.overflow=''},3100)};
+setTimeout(()=>{side.remove();main.inert=false;document.body.style.overflow='';afspilSkrivemaskine()},3100)};
 })();
 </script>
 </body></html>
