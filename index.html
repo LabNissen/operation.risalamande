@@ -127,6 +127,39 @@ button:not(#konvolut):active{transform:scale(.95)}
   *,*::before,*::after{animation:none!important;transition:none!important}
   .baggrundssne{display:none}
 }
+
+/* --- Bred visning til PC --- */
+main{max-width:1180px}
+header,#test,#hints{max-width:680px;margin-left:auto;margin-right:auto}
+.sags-indhold{width:min(1100px,100%)}
+.sags-spalter{display:grid;grid-template-columns:1fr 1fr;gap:34px;align-items:start}
+.sags-spalter h3{margin-top:0}
+.sags-luk{margin-bottom:18px}
+/* --- Opslagstavle --- */
+#tavle{position:relative;margin-top:26px;padding:34px 30px;border:14px solid #6b4426;border-radius:8px;
+ background:radial-gradient(#0000001f 1px,transparent 1.6px) 0 0/9px 9px,radial-gradient(#ffffff1f 1px,transparent 1.6px) 4px 5px/13px 13px,#b0814f;
+ box-shadow:inset 0 0 30px #0007,0 10px 24px #0007}
+#liste{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:44px 34px}
+#liste>.kort{margin:0;overflow:visible;rotate:-1.4deg;padding-top:36px}
+#liste>.kort:nth-child(3n+2){rotate:1.2deg;top:22px}
+#liste>.kort:nth-child(3n){rotate:-.5deg}
+#liste>.kort h2{font-size:1.1rem}
+#liste>.kort::before{content:"";position:absolute;z-index:2;left:calc(50% - 9px);top:3px;bottom:auto;width:18px;height:18px;border-radius:50%;
+ background:radial-gradient(circle at 35% 30%,#ff8a80,#b3121f 60%,#6d0710);box-shadow:2px 4px 5px #0008}
+#liste>.laast{opacity:1;filter:grayscale(.7) brightness(.8)}
+#snor{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none;overflow:visible}
+#snor polyline{fill:none;stroke:#a8101c;stroke-width:2.5;filter:drop-shadow(1px 3px 2px #0007)}
+#tavle{padding-bottom:56px}
+@media (max-width:800px){.sags-spalter{grid-template-columns:1fr}}
+/* --- Fokus på gåde, beviser og svar --- */
+.gaade{font-size:1.2rem;line-height:1.5;background:#fffaf0;border:2px solid #a87d45;border-left:6px solid var(--roed);padding:14px 16px;margin:0 0 4px;font-style:italic}
+.spor-boks{margin-top:16px;padding:12px 14px;background:#e3efd9;border:2px dashed #42634b;border-radius:4px}
+.spor-boks strong{display:block;font:700 .76rem Arial,sans-serif;letter-spacing:.1em;color:#28633b;margin-bottom:4px}
+.spor-boks p{margin:0}
+.spor-boks[hidden],.naeste[hidden]{display:none}
+.naeste{background:#28633b}
+details.beskr{margin-top:18px;font-size:.92rem;opacity:.85}
+details.beskr summary{cursor:pointer;font-weight:bold}
 </style>
 </head>
 <body>
@@ -154,16 +187,24 @@ button:not(#konvolut):active{transform:scale(.95)}
 <header><div style="font-size:3rem">🎅</div><h1>Operation Risalamande</h1><p id="intro"></p><p id="status"></p>
 <div id="fremskridt" role="progressbar" aria-label="Opklarede sager" aria-valuemin="0"><div id="fremskridt-fyld"></div></div>
 <p id="fremskridt-tekst"></p></header>
-<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label><button type="button" id="nulstil">↺ Nulstil fremskridt</button></div>
+<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label><button type="button" id="nulstil">↺ Nulstil fremskridt</button> <button type="button" id="glem">🔑 Glem adgangskode</button></div>
 <section id="hints" class="kort" hidden><h2>🔎 Dine spor indtil nu</h2><ol id="hintliste"></ol></section>
-<div id="liste"></div>
+<div id="tavle"><svg id="snor" aria-hidden="true"><polyline/></svg><div id="liste"></div></div>
 <div id="sags-dialog" hidden>
   <section class="sags-indhold" role="dialog" aria-modal="true" aria-labelledby="sags-titel">
     <div class="sags-top"><div><p class="dato" id="sags-nr">FORTROLIG SAG</p><h2 id="sags-titel">Sagsmappe</h2></div><span class="sags-stempel">TOPHEMMELIGT</span></div>
     <button type="button" class="sags-luk" id="sags-luk">Luk sagsmappen ✕</button>
+    <div class="sags-spalter">
+    <div>
     <h3>📄 Sagsbeskrivelse</h3><p id="sags-beskrivelse"></p>
-    <h3>🧾 Bevismateriale</h3><ul class="bevisliste" id="sags-beviser"></ul>
     <form class="svarfelt" id="sags-form"><label for="sags-svar">Indtast din konklusion</label><input id="sags-svar" autocomplete="off" placeholder="Indtast svar…" required><button type="submit">Indsend svar</button><p id="sags-feedback" role="status" aria-live="polite"></p></form>
+    <div id="sags-spor" class="spor-boks" hidden></div>
+    <button type="button" class="naeste" id="sags-naeste" hidden>Næste sag →</button>
+    </div>
+    <div>
+    <h3>🧾 Bevismateriale</h3><ul class="bevisliste" id="sags-beviser"></ul>
+    </div>
+    </div>
   </section>
 </div>
 </main>
@@ -184,6 +225,9 @@ const fundne={};
 const lyd = (() => {
   let ctx=null, master=null, musikGain=null, effektGain=null, musikAktiv=true, effekterAktive=true;
   let musikTimer=null, toneIndex=0, musikNoder=[];
+  const valg=(()=>{try{return JSON.parse(localStorage.getItem('risalamande_lyd'))||{}}catch(e){return {}}})();
+  musikAktiv=valg.musik!==false; effekterAktive=valg.effekter!==false;
+  const gemValg=()=>{try{localStorage.setItem('risalamande_lyd',JSON.stringify({musik:musikAktiv,effekter:effekterAktive,styrke:Number(document.getElementById('lydstyrke').value)}))}catch(e){}};
   const melodi=[659.25,783.99,587.33,523.25,659.25,880.00,783.99,587.33];
 
   function init(){
@@ -290,14 +334,18 @@ const lyd = (() => {
     musikAktiv=on;
     if(on) startMusic(); else stopMusic();
     updateButtons();
+    gemValg();
   }
-  function setEffects(on){effekterAktive=on;updateButtons()}
+  function setEffects(on){effekterAktive=on;updateButtons();gemValg()}
   function updateButtons(){
     const m=document.getElementById('musik-knap'),e=document.getElementById('effekt-knap');
     if(m){m.textContent=musikAktiv?'♫ Musik: Til':'♫ Musik: Fra';m.setAttribute('aria-pressed',String(musikAktiv))}
     if(e){e.textContent=effekterAktive?'✧ Effekter: Til':'✧ Effekter: Fra';e.setAttribute('aria-pressed',String(effekterAktive))}
   }
   function bind(){
+    const styrke=document.getElementById('lydstyrke');
+    if(Number.isFinite(valg.styrke))styrke.value=valg.styrke;
+    styrke.addEventListener('input',gemValg);
     document.getElementById('musik-knap')?.addEventListener('click',()=>setMusic(!musikAktiv));
     document.getElementById('effekt-knap')?.addEventListener('click',()=>setEffects(!effekterAktive));
     updateButtons();
@@ -347,7 +395,7 @@ function visHints(){
 }
 const SAGSDETALJER=[
  {beskrivelse:'Et mystisk fund fra nisseværkstedet peger på en genstand, der bruges til at reparere julemandens strømper. Undersøg sporene og afgør, hvad genstanden er.',beviser:[['BEVIS 01 · FUNDSTED','Genstanden blev fundet ved arbejdsbordet i nisseværkstedet.'],['BEVIS 02 · VIDNEUDSAGN','Nissemor fortæller, at den bruges ved syning.'],['BEVIS 03 · TEKNISK NOTE','Genstanden har ét lille øje, men kan ikke se.']]},
- {beskrivelse:'En krypteret besked er blevet fundet i nissens arkiv. Bogstaverne ser ud til at være forskudt i alfabetet. Find den oprindelige besked.',beviser:[['BEVIS 01 · KRYpTERET NOTE','O J T T F står skrevet med store bogstaver.'],['BEVIS 02 · KODEANALYSE','Hvert bogstav er rykket én plads frem i alfabetet.'],['BEVIS 03 · ARKIVFUND','Beskeden er mærket med nissens personlige segl.']]},
+ {beskrivelse:'En krypteret besked er blevet fundet i nissens arkiv. Bogstaverne ser ud til at være forskudt i alfabetet. Find den oprindelige besked.',beviser:[['BEVIS 01 · KRYPTERET NOTE','O J T T F står skrevet med store bogstaver.'],['BEVIS 02 · KODEANALYSE','Hvert bogstav er rykket én plads frem i alfabetet.'],['BEVIS 03 · ARKIVFUND','Beskeden er mærket med nissens personlige segl.']]},
  {beskrivelse:'En ingrediensliste er blevet fundet i køkkenet, men et vigtigt ord er skrevet bagvendt. Rekonstruér ordet for at identificere ingrediensen.',beviser:[['BEVIS 01 · OPSKRIFT','På papiret står der: RELDNAM.'],['BEVIS 02 · KØKKENSPOR','Noten er fundet ved skærebrættet.'],['BEVIS 03 · METODE','Læs ordet fra den modsatte ende.']]},
  {beskrivelse:'Et mystisk objekt bliver kortere, jo længere det bruges. Undersøg de indsamlede observationer, og identificér objektet.',beviser:[['BEVIS 01 · OBSERVATION','Objektets længde falder, mens det er i brug.'],['BEVIS 02 · VIDNEUDSAGN','Det afgiver lys og varme.'],['BEVIS 03 · TIDSSPOR','Det bliver mindre, efterhånden som tiden går.']]},
  {beskrivelse:'Den sidste sag handler om juletraditionen og en særlig gevinst. Kun én person kan finde det skjulte element i desserten. Fastslå, hvad vinderen får.',beviser:[['BEVIS 01 · DESSERT','Der serveres risalamande til årets julefest.'],['BEVIS 02 · TRADITION','Et enkelt element gemmer sig i desserten.'],['BEVIS 03 · VIDNEUDSAGN','Den, der finder det, modtager en særlig præmie.']]}
@@ -360,6 +408,14 @@ function visFremskridt(){
  $('fremskridt-tekst').textContent=loeste+' af '+total+' sager opklaret'+(total&&loeste===total?' 🎉':'');
 }
 function gemSagsstatus(){try{localStorage.setItem('risalamande_sager_v1',JSON.stringify(sagsLoeste))}catch(e){}}
+let aabneAntal=0;
+function visSpor(i){
+ const sp=typeof sagsLoeste[i]==='string'?sagsLoeste[i]:'',b=$('sags-spor');
+ b.replaceChildren();b.hidden=!sp;
+ if(sp)b.append(el('strong','🔎 DIT SPOR'),el('p',sp));
+ $('sags-naeste').hidden=!sagsLoeste[i]||i+1>=aabneAntal;
+}
+$('sags-naeste').addEventListener('click',()=>aabnSag(Number($('sags-form').dataset.sag)+1));
 let lukTimer=null;
 function lukSagsmappe(){
  const dialog=$('sags-dialog');
@@ -374,6 +430,7 @@ function aabnSag(i){
  $('sags-nr').textContent='FORTROLIG SAG · '+String(i+1).padStart(2,'0');
  $('sags-titel').textContent=g.titel;
  $('sags-beskrivelse').textContent=d.beskrivelse+'\n\nOprindelig opgave: '+g.tekst;
+ visSpor(i);
  $('sags-beviser').replaceChildren(...d.beviser.map((b,j)=>{const li=el('li');li.style.setProperty('--nr',j);li.append(el('strong',b[0].toUpperCase()),el('span',b[1]));return li}));
  $('sags-feedback').textContent=sagsLoeste[i]?'✅ Sagen er allerede opklaret.':'Sagen er stadig under efterforskning.';
  $('sags-feedback').className=sagsLoeste[i]?'sags-feedback ok':'sags-feedback';
@@ -386,15 +443,22 @@ function aabnSag(i){
 $('sags-luk').addEventListener('click',lukSagsmappe);
 $('sags-dialog').addEventListener('click',e=>{if(e.target===$('sags-dialog'))lukSagsmappe()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sags-dialog').hidden)lukSagsmappe()});
-$('sags-form').addEventListener('submit',e=>{
+$('sags-form').addEventListener('submit',async e=>{
  e.preventDefault();
- const i=Number(e.currentTarget.dataset.sag);
- const svar=$('sags-svar').value.trim().toUpperCase();
- if(svar==='TRUE'){
-  const nyLoest=!sagsLoeste[i];
-  sagsLoeste[i]=true;
+ const i=Number(e.currentTarget.dataset.sag),knap=e.currentTarget.querySelector('button');
+ const svar=$('sags-svar').value;
+ if(!norm(svar))return;
+ knap.disabled=true;
+ let spor=await laasOp(NISSE.gaader[i],svar);
+ if(spor===null&&location.protocol==='file:'&&svar.trim().toUpperCase()==='TRUE')spor='(Testspor – kun synligt i testtilstand)';
+ knap.disabled=false;
+ if(spor!==null){
+  const nyLoest=!sagsLoeste[i]||typeof sagsLoeste[i]!=='string';
+  sagsLoeste[i]=spor||true;fundne[i]=spor;
   gemSagsstatus();
+  visHints();
   visFremskridt();
+  visSpor(i);
   $('sags-feedback').textContent='✅ Korrekt! Sagen er opklaret.';
   $('sags-feedback').className='sags-feedback ok';
   $('sags-svar').setAttribute('aria-invalid','false');
@@ -405,9 +469,9 @@ $('sags-form').addEventListener('submit',e=>{
    kortet.querySelector('h2').after(maerke);
   }
   const loeste=Object.keys(sagsLoeste).filter(k=>sagsLoeste[k]).length;
-  if(nyLoest)konfetti($('sags-svar'),loeste===NISSE.gaader.length?70:28);
+  if(nyLoest){konfetti($('sags-svar'),loeste===NISSE.gaader.length?70:28);if(loeste===NISSE.gaader.length)setTimeout(()=>lyd.playSfx('final'),600)}
  }else{
-  genstart($('sags-svar'),'ryst');
+  genstart($('sags-svar'),'ryst');$('sags-svar').select();
   $('sags-feedback').textContent='❌ Forkert svar. Gennemgå bevismaterialet, og prøv igen.';
   $('sags-feedback').className='sags-feedback fejl';
   $('sags-svar').setAttribute('aria-invalid','true');
@@ -432,6 +496,13 @@ function konfetti(fra,antal){
    {duration:1100+Math.random()*700,easing:'ease-out'}).onfinish=()=>f.remove();
  }
 }
+// Rød snor mellem nålene på de frigivne sager
+function tegnSnor(){
+ const l=$('liste');
+ const punkter=[...l.querySelectorAll('.dossier:not(.laast)')].map(k=>(k.offsetLeft+k.offsetWidth/2)+','+(k.offsetTop+12));
+ $('snor').firstElementChild.setAttribute('points',punkter.join(' '));
+}
+new ResizeObserver(tegnSnor).observe($('liste'));
 let omgang=0;
 async function tegn(){
  const denne=++omgang;
@@ -439,8 +510,10 @@ async function tegn(){
  const antal=Number(test!==''?test:window.AKTIVE)||0;
  $('liste').replaceChildren();
  for(const k in fundne)delete fundne[k];
+ for(const k in sagsLoeste)if(typeof sagsLoeste[k]==='string')fundne[k]=sagsLoeste[k];
  visHints();
  const aabne=Math.max(0,Math.min(NISSE.gaader.length,Math.floor(antal)));
+ aabneAntal=aabne;
  $('status').textContent=aabne+' af '+NISSE.gaader.length+' sager er frigivet';
  visFremskridt();
  const kort=NISSE.gaader.map((g,i)=>{
@@ -460,10 +533,12 @@ async function tegn(){
  });
  $('liste').append(...kort);
  [...$('liste').children].forEach((k,n)=>k.style.setProperty('--nr',n));
+ tegnSnor();
 }
 
 skrivemaskine($('intro'),NISSE.intro);
 if(location.protocol==='file:'){$('test').hidden=false;$('testantal').oninput=tegn;
+ $('glem').onclick=()=>{try{localStorage.removeItem('risalamande_adgang')}catch(e){}location.reload()};
  $('nulstil').onclick=()=>{
   for(const k in sagsLoeste)delete sagsLoeste[k];
   try{localStorage.removeItem('risalamande_sager_v1')}catch(e){}
@@ -483,6 +558,7 @@ adgangForm.addEventListener('submit',e=>{
   e.preventDefault();
   if(adgangFelt.value==='9999'){
     adgangGodkendt=true;
+    try{localStorage.setItem('risalamande_adgang','ja')}catch(e){}
     adgangForm.remove();
     lyd.playSfx('unlock');
     k.classList.add('klar');
@@ -493,6 +569,7 @@ adgangForm.addEventListener('submit',e=>{
     adgangFelt.select();
   }
 });
+try{if(localStorage.getItem('risalamande_adgang')==='ja'){adgangGodkendt=true;adgangForm.remove();k.classList.add('klar')}}catch(e){}
 for(let i=0;i<45;i++){const f=document.createElement('span');f.className='fnug';f.textContent='❄';
 f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.25+Math.random()*.6};animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;side.append(f)}
 const sne=document.createElement('div');sne.className='baggrundssne';sne.setAttribute('aria-hidden','true');
