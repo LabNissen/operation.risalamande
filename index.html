@@ -19,6 +19,13 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 </style><style>
 #intro-side{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px;overflow:hidden;text-align:center;color:#fbf4e6;background:radial-gradient(circle at 50% 45%,#1f5a46,#07170f 75%);transition:opacity .7s}
 #intro-side.vaek{opacity:0;pointer-events:none}
+#adgang-form{width:min(340px,86vw);display:flex;flex-direction:column;gap:8px;align-items:stretch}
+#adgang-form label{color:#fbf4e6;font-size:1rem}
+#adgang-form input{width:100%;padding:12px;border:2px solid #d8a84e;border-radius:8px;background:#fbf4e6;color:#2b1d16;text-align:center;font: bold 1.25rem Georgia,serif;letter-spacing:.25em}
+#adgang-form button{margin:0;background:#9e1b24;color:#fff;border:0;border-radius:8px;padding:11px 18px;font:inherit;cursor:pointer}
+#adgang-fejl{min-height:1.5em;margin:0;color:#ffd2cc;font-size:.95rem}
+#konvolut{display:none}
+#konvolut.klar{display:block}
 #intro-side h2{color:#d8a84e;font-size:clamp(1.9rem,8vw,3rem);margin:0;line-height:1.15}
 #intro-side p{margin:0;letter-spacing:.08em}
 #konvolut{position:relative;width:min(340px,86vw);aspect-ratio:3/2;margin:105px 0 0;padding:0;background:none;border:0;perspective:900px;animation:vip 2.4s ease-in-out infinite;filter:drop-shadow(0 18px 24px #0009)}
@@ -43,6 +50,12 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 <body>
 <div id="intro-side">
 <div><p>TOPHEMMELIGT</p><h2>Operation Risallaman</h2></div>
+<form id="adgang-form">
+  <label for="adgangskode">Indtast adgangskoden for at fortsætte</label>
+  <input id="adgangskode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required aria-label="Adgangskode">
+  <button type="submit">Lås op</button>
+  <p id="adgang-fejl" role="alert" aria-live="polite"></p>
+</form>
 <button id="konvolut" type="button" aria-label="Åbn konvolutten">
 <span class="bag"></span><span class="brev">Din mission<br>begynder nu 🎅</span><span class="for"></span><span class="fold"></span><span class="klap"></span><span class="segl">N</span>
 </button>
@@ -121,10 +134,25 @@ a.onload=a.onerror=tegn;document.body.append(a);
 </script><script>
 (()=>{
 const side=document.getElementById('intro-side'),k=document.getElementById('konvolut'),main=document.querySelector('main');
+const adgangForm=document.getElementById('adgang-form');
+const adgangFelt=document.getElementById('adgangskode');
+const adgangFejl=document.getElementById('adgang-fejl');
+let adgangGodkendt=false;
 main.inert=true;document.body.style.overflow='hidden';
+adgangForm.addEventListener('submit',e=>{
+  e.preventDefault();
+  if(adgangFelt.value==='9999'){
+    adgangGodkendt=true;
+    adgangForm.remove();
+    k.classList.add('klar');
+  }else{
+    adgangFejl.textContent='Forkert adgangskode. Prøv igen!';
+    adgangFelt.select();
+  }
+});
 for(let i=0;i<45;i++){const f=document.createElement('span');f.className='fnug';f.textContent='❄';
 f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.25+Math.random()*.6};animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;side.append(f)}
-k.onclick=()=>{k.onclick=null;k.classList.add('aaben');
+k.onclick=()=>{if(!adgangGodkendt)return;k.onclick=null;k.classList.add('aaben');
 setTimeout(()=>side.classList.add('vaek'),2400);
 setTimeout(()=>{side.remove();main.inert=false;document.body.style.overflow=''},3100)};
 })();
