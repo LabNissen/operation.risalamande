@@ -89,6 +89,45 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 @keyframes vip{50%{transform:translateY(-10px) rotate(-1.5deg)}}
 @media (prefers-reduced-motion:reduce){#konvolut{animation:none}.fnug{display:none}#intro-side *,#intro-side *::before{transition:none!important}}
 </style>
+<style>
+/* --- Animationer --- */
+header>div:first-child{display:inline-block;animation:nissehop 3s ease-in-out infinite}
+@keyframes nissehop{0%,70%,100%{transform:none}76%{transform:translateY(-10px) rotate(-9deg)}82%{transform:rotate(8deg)}88%{transform:translateY(-4px) rotate(-4deg)}}
+body:not(.startet) main>header,body:not(.startet) #liste{opacity:0}
+.startet main>header{animation:glid-ind .6s ease-out backwards}
+.startet #liste>.kort{animation:glid-ind .55s ease-out backwards;animation-delay:calc(var(--nr,0)*110ms + .15s)}
+@keyframes glid-ind{from{opacity:0;transform:translateY(24px)}}
+button{transition:transform .12s,filter .15s}
+button:not(#konvolut):hover{filter:brightness(1.15)}
+button:not(#konvolut):active{transform:scale(.95)}
+.dossier:not(.laast):active{transform:scale(.98)}
+.kort-hjaelp{transition:letter-spacing .2s}
+.dossier:hover .kort-hjaelp,.dossier:focus-visible .kort-hjaelp{letter-spacing:.17em}
+#konvolut.klar:not(.aaben){animation:dukop .5s ease-out,vip 2.4s ease-in-out .5s infinite}
+@keyframes dukop{from{opacity:0;transform:scale(.6)}}
+.ryst{animation:ryst .45s ease-in-out!important}
+@keyframes ryst{20%,60%{transform:translateX(-9px)}40%,80%{transform:translateX(9px)}}
+#sags-dialog:not([hidden]){animation:tone-ind .25s ease-out}
+#sags-dialog:not([hidden]) .sags-indhold{animation:mappe-ind .35s cubic-bezier(.2,.9,.3,1.2)}
+#sags-dialog:not([hidden]) .bevisliste li{animation:glid-ind .4s ease-out backwards;animation-delay:calc(var(--nr,0)*140ms + .25s)}
+#sags-dialog:not([hidden]) .sags-stempel{animation:stempel .35s ease-in .3s backwards}
+#sags-dialog.lukker{animation:tone-ud .2s ease-in forwards!important;pointer-events:none}
+@keyframes tone-ind{from{opacity:0}}
+@keyframes tone-ud{to{opacity:0}}
+@keyframes mappe-ind{from{transform:translateY(40px) scale(.94) rotate(-1deg)}}
+@keyframes stempel{from{opacity:0;transform:scale(2.6) rotate(-12deg)}}
+.sagsstatus.ny{animation:stempel .45s ease-in}
+#sags-feedback.ok{animation:glid-ind .35s ease-out}
+.konfetti{position:fixed;z-index:60;pointer-events:none;font-size:18px;line-height:1}
+.baggrundssne{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+#fremskridt{height:16px;max-width:420px;margin:12px auto 6px;background:#07170f;border:1px solid var(--guld);border-radius:99px;overflow:hidden}
+#fremskridt-fyld{height:100%;width:0;background:repeating-linear-gradient(45deg,#9e1b24 0 10px,#c0343d 10px 20px);transition:width .8s ease}
+#fremskridt-tekst{margin:0;font:700 .85rem Arial,sans-serif;color:var(--guld)}
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .baggrundssne{display:none}
+}
+</style>
 </head>
 <body>
 <div id="intro-side">
@@ -112,8 +151,10 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 </aside>
 
 <main>
-<header><div style="font-size:3rem">🎅</div><h1>Operation Risalamande</h1><p id="intro"></p><p id="status"></p></header>
-<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label></div>
+<header><div style="font-size:3rem">🎅</div><h1>Operation Risalamande</h1><p id="intro"></p><p id="status"></p>
+<div id="fremskridt" role="progressbar" aria-label="Opklarede sager" aria-valuemin="0"><div id="fremskridt-fyld"></div></div>
+<p id="fremskridt-tekst"></p></header>
+<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label><button type="button" id="nulstil">↺ Nulstil fremskridt</button></div>
 <section id="hints" class="kort" hidden><h2>🔎 Dine spor indtil nu</h2><ol id="hintliste"></ol></section>
 <div id="liste"></div>
 <div id="sags-dialog" hidden>
@@ -312,18 +353,33 @@ const SAGSDETALJER=[
  {beskrivelse:'Den sidste sag handler om juletraditionen og en særlig gevinst. Kun én person kan finde det skjulte element i desserten. Fastslå, hvad vinderen får.',beviser:[['BEVIS 01 · DESSERT','Der serveres risalamande til årets julefest.'],['BEVIS 02 · TRADITION','Et enkelt element gemmer sig i desserten.'],['BEVIS 03 · VIDNEUDSAGN','Den, der finder det, modtager en særlig præmie.']]}
 ];
 const sagsLoeste=(()=>{try{return JSON.parse(localStorage.getItem('risalamande_sager_v1'))||{}}catch(e){return {}}})();
+function visFremskridt(){
+ const total=NISSE.gaader.length,loeste=NISSE.gaader.filter((g,i)=>sagsLoeste[i]).length;
+ $('fremskridt-fyld').style.width=(total?loeste/total*100:0)+'%';
+ $('fremskridt').setAttribute('aria-valuemax',total);$('fremskridt').setAttribute('aria-valuenow',loeste);
+ $('fremskridt-tekst').textContent=loeste+' af '+total+' sager opklaret'+(total&&loeste===total?' 🎉':'');
+}
 function gemSagsstatus(){try{localStorage.setItem('risalamande_sager_v1',JSON.stringify(sagsLoeste))}catch(e){}}
-function lukSagsmappe(){$('sags-dialog').hidden=true;$('sags-svar').value='';$('sags-feedback').textContent='';$('sags-feedback').className=''}
+let lukTimer=null;
+function lukSagsmappe(){
+ const dialog=$('sags-dialog');
+ const faerdig=()=>{lukTimer=null;dialog.classList.remove('lukker');dialog.hidden=true;$('sags-svar').value='';$('sags-feedback').textContent='';$('sags-feedback').className=''};
+ clearTimeout(lukTimer);
+ if(roligt())return faerdig();
+ dialog.classList.add('lukker');
+ lukTimer=setTimeout(faerdig,200);
+}
 function aabnSag(i){
  const g=NISSE.gaader[i],d=SAGSDETALJER[i]||{beskrivelse:g.tekst,beviser:[]};
  $('sags-nr').textContent='FORTROLIG SAG · '+String(i+1).padStart(2,'0');
  $('sags-titel').textContent=g.titel;
  $('sags-beskrivelse').textContent=d.beskrivelse+'\n\nOprindelig opgave: '+g.tekst;
- $('sags-beviser').replaceChildren(...d.beviser.map((b,j)=>{const li=el('li');li.append(el('strong',b[0].toUpperCase()),el('span',b[1]));return li}));
+ $('sags-beviser').replaceChildren(...d.beviser.map((b,j)=>{const li=el('li');li.style.setProperty('--nr',j);li.append(el('strong',b[0].toUpperCase()),el('span',b[1]));return li}));
  $('sags-feedback').textContent=sagsLoeste[i]?'✅ Sagen er allerede opklaret.':'Sagen er stadig under efterforskning.';
  $('sags-feedback').className=sagsLoeste[i]?'sags-feedback ok':'sags-feedback';
  $('sags-form').dataset.sag=String(i);
  $('sags-svar').value='';
+ clearTimeout(lukTimer);$('sags-dialog').classList.remove('lukker');
  $('sags-dialog').hidden=false;
  $('sags-svar').focus();
 }
@@ -335,23 +391,47 @@ $('sags-form').addEventListener('submit',e=>{
  const i=Number(e.currentTarget.dataset.sag);
  const svar=$('sags-svar').value.trim().toUpperCase();
  if(svar==='TRUE'){
+  const nyLoest=!sagsLoeste[i];
   sagsLoeste[i]=true;
   gemSagsstatus();
+  visFremskridt();
   $('sags-feedback').textContent='✅ Korrekt! Sagen er opklaret.';
   $('sags-feedback').className='sags-feedback ok';
   $('sags-svar').setAttribute('aria-invalid','false');
   lyd.playSfx('correct');
-  const card=document.querySelector('[data-sag="'+i+'"] .sagsstatus');
-  if(card)card.textContent='OPKLARET';
+  const kortet=document.querySelector('article[data-sag="'+i+'"]');
+  if(kortet&&nyLoest){
+   const maerke=el('span','OPKLARET','sagsstatus ny');
+   kortet.querySelector('h2').after(maerke);
+  }
   const loeste=Object.keys(sagsLoeste).filter(k=>sagsLoeste[k]).length;
-  $('status').textContent=$('status').textContent.split(' · ')[0]+' · '+loeste+' opklaret';
+  if(nyLoest)konfetti($('sags-svar'),loeste===NISSE.gaader.length?70:28);
  }else{
+  genstart($('sags-svar'),'ryst');
   $('sags-feedback').textContent='❌ Forkert svar. Gennemgå bevismaterialet, og prøv igen.';
   $('sags-feedback').className='sags-feedback fejl';
   $('sags-svar').setAttribute('aria-invalid','true');
   lyd.playSfx('wrong');
  }
 });
+const roligt=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function genstart(e,klasse){e.classList.remove(klasse);void e.offsetWidth;e.classList.add(klasse);
+ e.addEventListener('animationend',()=>e.classList.remove(klasse),{once:true})}
+function konfetti(fra,antal){
+ if(roligt())return;
+ const r=fra.getBoundingClientRect(),tegnene=['🎄','⭐','❄️','🎁','✨','🔔'];
+ for(let n=0;n<antal;n++){
+  const f=el('span',tegnene[n%tegnene.length],'konfetti');
+  f.setAttribute('aria-hidden','true');
+  f.style.left=r.left+r.width/2+'px';f.style.top=r.top+'px';
+  document.body.append(f);
+  const x=(Math.random()-.5)*360,y=-80-Math.random()*200;
+  f.animate([{transform:'translate(0,0)',opacity:1},
+   {transform:`translate(${x*.7}px,${y}px) rotate(${x}deg)`,opacity:1,offset:.45},
+   {transform:`translate(${x}px,${y+320}px) rotate(${x*2}deg)`,opacity:0}],
+   {duration:1100+Math.random()*700,easing:'ease-out'}).onfinish=()=>f.remove();
+ }
+}
 let omgang=0;
 async function tegn(){
  const denne=++omgang;
@@ -361,7 +441,8 @@ async function tegn(){
  for(const k in fundne)delete fundne[k];
  visHints();
  const aabne=Math.max(0,Math.min(NISSE.gaader.length,Math.floor(antal)));
- $('status').textContent=aabne+' af '+NISSE.gaader.length+' sager er frigivet · '+Object.keys(sagsLoeste).filter(k=>sagsLoeste[k]).length+' opklaret';
+ $('status').textContent=aabne+' af '+NISSE.gaader.length+' sager er frigivet';
+ visFremskridt();
  const kort=NISSE.gaader.map((g,i)=>{
   const aaben=i<aabne;
   const k=el('article','',aaben?'kort dossier':'kort dossier laast');
@@ -374,14 +455,20 @@ async function tegn(){
    k.tabIndex=0;k.setAttribute('role','button');k.setAttribute('aria-label','Åbn sagsmappe '+(i+1)+': '+g.titel);
    k.addEventListener('click',()=>aabnSag(i));
    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();aabnSag(i)}});
-  }else{k.append(el('p','Denne sag er endnu ikke frigivet.'))}
+  }else{k.append(el('p','Denne sag er endnu ikke frigivet.'));k.addEventListener('click',()=>genstart(k,'ryst'))}
   return k;
  });
- $('liste').append(...kort.slice(0,aabne).reverse(),...kort.slice(aabne));
+ $('liste').append(...kort);
+ [...$('liste').children].forEach((k,n)=>k.style.setProperty('--nr',n));
 }
 
 skrivemaskine($('intro'),NISSE.intro);
-if(location.protocol==='file:'){$('test').hidden=false;$('testantal').oninput=tegn}
+if(location.protocol==='file:'){$('test').hidden=false;$('testantal').oninput=tegn;
+ $('nulstil').onclick=()=>{
+  for(const k in sagsLoeste)delete sagsLoeste[k];
+  try{localStorage.removeItem('risalamande_sager_v1')}catch(e){}
+  tegn();
+ }}
 const a=document.createElement('script');a.src='aktiv.js'+(location.protocol==='file:'?'':'?t='+Date.now());
 a.onload=a.onerror=tegn;document.body.append(a);
 </script><script>
@@ -401,14 +488,19 @@ adgangForm.addEventListener('submit',e=>{
     k.classList.add('klar');
   }else{
     adgangFejl.textContent='Forkert adgangskode. Prøv igen!';
+    genstart(adgangFelt,'ryst');
     lyd.playSfx('wrong');
     adgangFelt.select();
   }
 });
 for(let i=0;i<45;i++){const f=document.createElement('span');f.className='fnug';f.textContent='❄';
 f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.25+Math.random()*.6};animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;side.append(f)}
+const sne=document.createElement('div');sne.className='baggrundssne';sne.setAttribute('aria-hidden','true');
+for(let i=0;i<18;i++){const f=document.createElement('span');f.className='fnug';f.textContent='❄';
+f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*10}px;opacity:${.15+Math.random()*.3};animation-duration:${10+Math.random()*12}s;animation-delay:-${Math.random()*20}s`;sne.append(f)}
+document.body.append(sne);
 k.onclick=()=>{if(!adgangGodkendt)return;k.onclick=null;lyd.playSfx('envelope');lyd.startMusic();k.classList.add('aaben');
-setTimeout(()=>side.classList.add('vaek'),2400);
+setTimeout(()=>{side.classList.add('vaek');document.body.classList.add('startet')},2400);
 setTimeout(()=>{side.remove();main.inert=false;document.body.style.overflow='';afspilSkrivemaskine()},3100)};
 })();
 </script>
