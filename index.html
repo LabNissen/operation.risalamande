@@ -20,6 +20,17 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 .skrivemaskine.skriver{border-right:2px solid var(--guld);padding-right:3px;animation:markoer .75s steps(1) infinite}
 @keyframes markoer{50%{border-color:transparent}}
 @media (prefers-reduced-motion:reduce){.skrivemaskine.skriver{border-right:0;animation:none}}
+
+/* Lydkontrol */
+#lyd-panel{position:fixed;right:14px;bottom:14px;z-index:20;display:flex;align-items:center;gap:8px;
+  padding:9px 11px;background:#07170fE8;border:1px solid #d8a84e;border-radius:12px;
+  box-shadow:0 5px 18px #0005;color:#fbf4e6;font:14px/1.2 Arial,sans-serif}
+#lyd-panel button{margin:0;padding:7px 10px;font:inherit;border:1px solid #8e7547;border-radius:8px;background:#183c30;color:#fbf4e6}
+#lyd-panel button[aria-pressed="true"]{background:#9e1b24;border-color:#d8a84e}
+#lyd-panel label{display:flex;align-items:center;gap:6px;white-space:nowrap}
+#lydstyrke{width:76px;accent-color:#d8a84e}
+@media(max-width:480px){#lyd-panel{right:8px;bottom:8px;gap:5px;padding:7px;font-size:12px}#lyd-panel button{padding:7px}#lyd-panel label{gap:3px}#lydstyrke{width:58px}}
+
 </style><style>
 #intro-side{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:28px;padding:16px;overflow:hidden;text-align:center;color:#fbf4e6;background:radial-gradient(circle at 50% 45%,#1f5a46,#07170f 75%);transition:opacity .7s}
 #intro-side.vaek{opacity:0;pointer-events:none}
@@ -65,6 +76,13 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 </button>
 <p>Tryk på konvolutten, hvis du tør</p>
 </div>
+
+<aside id="lyd-panel" aria-label="Lydindstillinger">
+  <button id="musik-knap" type="button" aria-pressed="true" title="Slå baggrundsmusik til eller fra">♫ Musik: Til</button>
+  <button id="effekt-knap" type="button" aria-pressed="true" title="Slå lydeffekter til eller fra">✧ Effekter: Til</button>
+  <label for="lydstyrke">Vol. <input id="lydstyrke" type="range" min="0" max="100" value="35"></label>
+</aside>
+
 <main>
 <header><div style="font-size:3rem">🎅</div><h1>Operation Risalamande</h1><p id="intro"></p><p id="status"></p></header>
 <div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label></div>
@@ -83,6 +101,110 @@ const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
 const gemt=(()=>{try{return JSON.parse(localStorage.getItem('risallaman'))||{}}catch(e){return {}}})();
 const husk=()=>{try{localStorage.setItem('risallaman',JSON.stringify(gemt))}catch(e){}};
 const fundne={};
+
+// --- LYDSYSTEM: al lyd genereres lokalt med Web Audio (ingen eksterne lydfiler) ---
+const lyd = (() => {
+  let ctx=null, master=null, musikGain=null, effektGain=null, musikAktiv=true, effekterAktive=true;
+  let musikTimer=null, toneIndex=0, musikNoder=[];
+  const melodi=[659.25,783.99,587.33,523.25,659.25,880.00,783.99,587.33];
+
+  function init(){
+    if(ctx) return;
+    const AudioCtx=window.AudioContext||window.webkitAudioContext;
+    if(!AudioCtx) return;
+    ctx=new AudioCtx();
+    master=ctx.createGain(); master.gain.value=0.8; master.connect(ctx.destination);
+    musikGain=ctx.createGain(); musikGain.gain.value=0.34; musikGain.connect(master);
+    effektGain=ctx.createGain(); effektGain.gain.value=0.75; effektGain.connect(master);
+    const filter=ctx.createBiquadFilter(); filter.type='lowpass'; filter.frequency.value=520; filter.Q.value=0.6;
+    filter.connect(musikGain);
+    // Mørk, rolig ambient-klang med bløde, svævende toner.
+    [110,164.81,220,329.63].forEach((freq,i)=>{
+      const osc=ctx.createOscillator(), gain=ctx.createGain();
+      osc.type=i===3?'sine':'triangle'; osc.frequency.value=freq;
+      gain.gain.value=[0.16,0.10,0.055,0.025][i];
+      osc.connect(gain); gain.connect(filter); osc.start(); musikNoder.push(osc);
+    });
+    ctx._musicFilter=filter;
+    const volume=document.getElementById('lydstyrke');
+    if(volume) volume.addEventListener('input',()=>{if(master) master.gain.setTargetAtTime(Number(volume.value)/100,ctx.currentTime,0.04)});
+    if(master) master.gain.value=Number(volume?.value||35)/100;
+  }
+  async function resume(){
+    init();
+    if(ctx && ctx.state==='suspended') await ctx.resume();
+  }
+  function note(freq, when, duration, volume, type='sine', destination=effektGain){
+    if(!ctx||!destination)return;
+    const osc=ctx.createOscillator(), gain=ctx.createGain();
+    osc.type=type; osc.frequency.setValueAtTime(freq,when);
+    gain.gain.setValueAtTime(0.0001,when);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002,volume),when+0.025);
+    gain.gain.exponentialRampToValueAtTime(0.0001,when+duration);
+    osc.connect(gain); gain.connect(destination);
+    osc.start(when); osc.stop(when+duration+0.04);
+  }
+  function playSfx(type){
+    if(!effekterAktive)return;
+    resume().then(()=>{
+      if(!ctx||!effekterAktive)return;
+      const t=ctx.currentTime+0.015;
+      if(type==='wrong'){
+        note(196,t,0.22,0.12,'triangle'); note(155.56,t+0.16,0.32,0.10,'triangle');
+      }else if(type==='correct'){
+        note(523.25,t,0.24,0.12); note(659.25,t+0.13,0.26,0.13); note(783.99,t+0.27,0.42,0.15);
+      }else if(type==='hint'){
+        note(880,t,0.38,0.10); note(1174.66,t+0.12,0.48,0.09);
+      }else if(type==='envelope'){
+        note(146.83,t,0.34,0.12,'triangle'); note(220,t+0.13,0.42,0.10,'sine');
+        note(587.33,t+0.38,0.7,0.07);
+      }else if(type==='unlock'){
+        note(392,t,0.16,0.08); note(587.33,t+0.12,0.25,0.10);
+      }else if(type==='final'){
+        [523.25,659.25,783.99,1046.5].forEach((f,i)=>note(f,t+i*0.18,0.9,0.14));
+        note(392,t+0.02,1.15,0.075,'triangle');
+      }
+    }).catch(()=>{});
+  }
+  function startMusic(){
+    resume().then(()=>{
+      if(!ctx||!musikAktiv||musikTimer!==null)return;
+      musikGain.gain.setTargetAtTime(0.34,ctx.currentTime,0.8);
+      // Små klokketoner med god afstand, så gåderne stadig er i fokus.
+      toneIndex=0;
+      musikTimer=window.setInterval(()=>{
+        if(!ctx||!musikAktiv)return;
+        const t=ctx.currentTime+0.02;
+        note(melodi[toneIndex%melodi.length],t,2.1,0.018,'sine',musikGain);
+        toneIndex++;
+      },6200);
+      note(659.25,ctx.currentTime+0.2,2.2,0.018,'sine',musikGain);
+    }).catch(()=>{});
+  }
+  function stopMusic(){
+    if(musikTimer!==null){clearInterval(musikTimer);musikTimer=null;}
+    if(ctx&&musikGain)musikGain.gain.setTargetAtTime(0.0001,ctx.currentTime,0.18);
+  }
+  function setMusic(on){
+    musikAktiv=on;
+    if(on) startMusic(); else stopMusic();
+    updateButtons();
+  }
+  function setEffects(on){effekterAktive=on;updateButtons()}
+  function updateButtons(){
+    const m=document.getElementById('musik-knap'),e=document.getElementById('effekt-knap');
+    if(m){m.textContent=musikAktiv?'♫ Musik: Til':'♫ Musik: Fra';m.setAttribute('aria-pressed',String(musikAktiv))}
+    if(e){e.textContent=effekterAktive?'✧ Effekter: Til':'✧ Effekter: Fra';e.setAttribute('aria-pressed',String(effekterAktive))}
+  }
+  function bind(){
+    document.getElementById('musik-knap')?.addEventListener('click',()=>setMusic(!musikAktiv));
+    document.getElementById('effekt-knap')?.addEventListener('click',()=>setEffects(!effekterAktive));
+    updateButtons();
+  }
+  return {playSfx,startMusic,setMusic,bind};
+})();
+
+lyd.bind();
 async function laasOp(g,svar){
   for(const l of g.laase){
     try{const k=await noegle(svar,b64(l.s));
@@ -146,15 +268,22 @@ async function tegn(){
     felt.placeholder='Skriv dit svar';felt.required=true;felt.setAttribute('aria-label','Svar på gåde '+(i+1));
     form.append(felt,el('button','Tjek svaret'),besked);
     const gaadeTekst=el('p');skrivemaskine(gaadeTekst,g.tekst);k.append(gaadeTekst,form);
-    const loest=hint=>{form.replaceWith(el('div','✅ Løst! Dit hint: '+hint,'hint'));fundne[i]=hint;visHints()};
+    const loest=(hint,afspilLyd=true)=>{
+      form.replaceWith(el('div','✅ Løst! Dit hint: '+hint,'hint'));
+      fundne[i]=hint;visHints();
+      if(afspilLyd){
+        if(Object.keys(fundne).length===NISSE.gaader.length) window.setTimeout(()=>lyd.playSfx('final'),350);
+        else lyd.playSfx('hint');
+      }
+    };
     form.onsubmit=async e=>{
       e.preventDefault();besked.textContent='Nisserne tjekker…';
       const hint=await laasOp(g,felt.value);
       if(denne!==omgang)return;
-      if(hint===null){besked.textContent='Ikke helt. Prøv igen!';return}
-      gemt[g.laase[0].s]=felt.value;husk();loest(hint);
+      if(hint===null){besked.textContent='Ikke helt. Prøv igen!';lyd.playSfx('wrong');return}
+      gemt[g.laase[0].s]=felt.value;husk();lyd.playSfx('correct');loest(hint);
     };
-    if(gemt[g.laase[0].s])laasOp(g,gemt[g.laase[0].s]).then(h=>{if(denne===omgang&&h!==null)loest(h)});
+    if(gemt[g.laase[0].s])laasOp(g,gemt[g.laase[0].s]).then(h=>{if(denne===omgang&&h!==null)loest(h,false)});
   }
 }
 skrivemaskine($('intro'),NISSE.intro);
@@ -174,15 +303,17 @@ adgangForm.addEventListener('submit',e=>{
   if(adgangFelt.value==='9999'){
     adgangGodkendt=true;
     adgangForm.remove();
+    lyd.playSfx('unlock');
     k.classList.add('klar');
   }else{
     adgangFejl.textContent='Forkert adgangskode. Prøv igen!';
+    lyd.playSfx('wrong');
     adgangFelt.select();
   }
 });
 for(let i=0;i<45;i++){const f=document.createElement('span');f.className='fnug';f.textContent='❄';
 f.style.cssText=`left:${Math.random()*100}%;font-size:${8+Math.random()*14}px;opacity:${.25+Math.random()*.6};animation-duration:${6+Math.random()*9}s;animation-delay:-${Math.random()*15}s`;side.append(f)}
-k.onclick=()=>{if(!adgangGodkendt)return;k.onclick=null;k.classList.add('aaben');
+k.onclick=()=>{if(!adgangGodkendt)return;k.onclick=null;lyd.playSfx('envelope');lyd.startMusic();k.classList.add('aaben');
 setTimeout(()=>side.classList.add('vaek'),2400);
 setTimeout(()=>{side.remove();main.inert=false;document.body.style.overflow='';afspilSkrivemaskine()},3100)};
 })();
