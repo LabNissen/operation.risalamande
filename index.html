@@ -50,7 +50,7 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 </div>
 <main>
 <header><div style="font-size:3rem">🎅</div><h1>Operation Risallaman</h1><p id="intro"></p><p id="status"></p></header>
-<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Lad som om datoen er: <input type="date" id="testdato"></label></div>
+<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label></div>
 <section id="hints" class="kort" hidden><h2>🔎 Dine spor indtil nu</h2><ol id="hintliste"></ol></section>
 <div id="liste"></div>
 </main>
@@ -79,22 +79,20 @@ function visHints(){
   $('hints').hidden=!nr.length;
   $('hintliste').replaceChildren(...nr.map(i=>{const li=el('li',fundne[i]);li.value=Number(i)+1;return li}));
 }
-const aabner=g=>new Date(g.dato+'T'+(NISSE.klokken||'00:00')+':00');
-const pænDato=d=>d.toLocaleDateString('da-DK',{weekday:'long',day:'numeric',month:'long'});
 let omgang=0;
 async function tegn(){
   const denne=++omgang;
-  const test=$('testdato').value;
-  const nu=test?new Date(test+'T23:59:00'):new Date();
+  const test=$('testantal').value;
+  const antal=Number(test!==''?test:window.AKTIVE)||0;
   $('liste').replaceChildren();
   for(const k in fundne)delete fundne[k];
   visHints();
-  const aabne=NISSE.gaader.filter(g=>aabner(g)<=nu).length;
-  $('status').textContent=aabne+' af '+NISSE.gaader.length+' gåder er låst op';
+  const aabne=Math.max(0,Math.min(NISSE.gaader.length,Math.floor(antal)));
+  $('status').textContent=aabne+' af '+NISSE.gaader.length+' gåder er aktiveret';
   const kort=NISSE.gaader.map((g,i)=>{
-    const aaben=aabner(g)<=nu;
+    const aaben=i<aabne;
     const k=el('article','',aaben?'kort':'kort laast');
-    k.append(el('p',pænDato(aabner(g)),'dato'),el('h2',(aaben?'':'🔒 ')+'Gåde '+(i+1)+(aaben?': '+g.titel:'')));
+    k.append(el('h2',(aaben?'':'🔒 ')+'Gåde '+(i+1)+(aaben?': '+g.titel:'')));
     return k;
   });
   // nyeste åbne gåde øverst, derefter de låste i rækkefølge
@@ -111,14 +109,15 @@ async function tegn(){
       const hint=await laasOp(g,felt.value);
       if(denne!==omgang)return;
       if(hint===null){besked.textContent='Ikke helt. Prøv igen!';return}
-      gemt[g.dato]=felt.value;husk();loest(hint);
+      gemt[g.laase[0].s]=felt.value;husk();loest(hint);
     };
-    if(gemt[g.dato])laasOp(g,gemt[g.dato]).then(h=>{if(denne===omgang&&h!==null)loest(h)});
+    if(gemt[g.laase[0].s])laasOp(g,gemt[g.laase[0].s]).then(h=>{if(denne===omgang&&h!==null)loest(h)});
   }
 }
 $('intro').textContent=NISSE.intro;
-if(location.protocol==='file:'){$('test').hidden=false;$('testdato').onchange=tegn}
-tegn();
+if(location.protocol==='file:'){$('test').hidden=false;$('testantal').oninput=tegn}
+const a=document.createElement('script');a.src='aktiv.js'+(location.protocol==='file:'?'':'?t='+Date.now());
+a.onload=a.onerror=tegn;document.body.append(a);
 </script><script>
 (()=>{
 const side=document.getElementById('intro-side'),k=document.getElementById('konvolut'),main=document.querySelector('main');
