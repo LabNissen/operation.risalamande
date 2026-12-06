@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="da"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex"><title>Operation Risalamande</title><style>
 :root{--roed:#9e1b24;--gran:#12342a;--floede:#fbf4e6;--guld:#d8a84e;--tekst:#2b1d16}
 *{box-sizing:border-box}
@@ -10,7 +10,7 @@ h1{font-size:clamp(2rem,8vw,3.2rem);margin:8px 0;color:var(--guld);line-height:1
 h2{margin:0 0 8px;font-size:1.25rem;color:var(--roed)}
 .kort{position:relative;background:linear-gradient(180deg,#f8efd9,#eee0bf);border:1px solid #b99c6b;border-radius:4px;padding:28px 22px 22px 30px;margin:22px 0 18px;border-top:7px solid #a87d45;box-shadow:0 7px 16px #07170f55,inset 0 0 24px #b28b4b18;overflow:hidden}
 .kort::before{content:"";position:absolute;left:11px;top:0;bottom:0;width:1px;background:#b94a3f55;box-shadow:5px 0 0 #b94a3f18}
-.kort::after{content:"SAGSMATERIALE";position:absolute;right:13px;top:9px;font:700 9px/1 Arial,sans-serif;letter-spacing:.16em;color:#8e302b;opacity:.72}
+.kort::after{content:"CASE MATERIAL";position:absolute;right:13px;top:9px;font:700 9px/1 Arial,sans-serif;letter-spacing:.16em;color:#8e302b;opacity:.72}
 .kort h2{padding-bottom:8px;border-bottom:1px solid #cbb58e;color:#783027}
 .kort p{position:relative;z-index:1}
 .laast{opacity:.56;border-top-color:#777;filter:grayscale(.45)}
@@ -73,7 +73,7 @@ button{font:inherit;background:var(--roed);color:#fff;border:0;border-radius:8px
 #konvolut span{position:absolute;display:block}
 .bag{inset:0;background:linear-gradient(145deg,#d9bd87,#b58d58);border:3px solid #8e6d43;border-radius:5px;box-shadow:inset 0 0 0 7px #e8d4a9,inset 0 0 0 9px #a17d4c}
 .brev{left:7%;right:7%;top:10%;height:80%;z-index:1;background:repeating-linear-gradient(0deg,#f5ebd3 0,#f5ebd3 25px,#e6d8b8 26px);color:#4b3324;border:1px solid #a98d61;border-radius:2px;padding:15% 8px 0;font:bold clamp(1rem,4vw,1.3rem)/1.45 Georgia,serif;letter-spacing:.05em;transform-origin:center;transition:transform .8s .6s}
-.brev::before{content:"TOPHEMMELIGT • SAG NR. 2412";display:block;color:#9e1b24;font:700 9px Arial,sans-serif;letter-spacing:.16em;margin-bottom:8px}
+.brev::before{content:"TOP SECRET • CASE NO. 2412";display:block;color:#9e1b24;font:700 9px Arial,sans-serif;letter-spacing:.16em;margin-bottom:8px}
 .for{inset:0;z-index:2;background:linear-gradient(135deg,#d2b27a,#b9945d);border:2px solid #8e6d43;border-radius:4px;clip-path:polygon(0 0,100% 0,100% 100%,0 100%);}
 .fold{inset:0;z-index:2;background:linear-gradient(145deg,#e1c995,#c5a36d);clip-path:polygon(0 0,100% 0,100% 100%,0 100%);pointer-events:none}
 .klap{left:0;top:0;width:100%;height:57%;z-index:3;transform-origin:top;transition:transform .7s,z-index 0s .35s}
@@ -160,49 +160,74 @@ header,#test,#hints{max-width:680px;margin-left:auto;margin-right:auto}
 .naeste{background:#28633b}
 details.beskr{margin-top:18px;font-size:.92rem;opacity:.85}
 details.beskr summary{cursor:pointer;font-weight:bold}
+#sags-opgaver[hidden],#sags-form[hidden]{display:none}
+.opgave h3{margin:0 0 6px}
+.opgave p{margin:6px 0}
+.opg-ok{color:#28633b;font-weight:bold}
+.opg-laast{opacity:.65;border:1px dashed #9b7745;padding:12px;margin-top:20px;background:#0000000a}
+.opg-faerdig{margin-top:18px;padding:12px 14px;background:#e3efd9;border:2px dashed #42634b;font-weight:bold;color:#28633b}
+#opg-svar{max-width:100%;text-transform:uppercase}
+details.opgave{margin-top:12px;border:1px solid #b99c6b;background:#f3e6c6}
+details.opgave>summary,details.bevis>summary{cursor:pointer;font:700 .82rem Arial,sans-serif;letter-spacing:.06em;color:#783027}
+details.opgave>summary{padding:11px 13px;font-size:.9rem}
+.opg-indhold{padding:0 14px 14px}
+.opg-laast{margin-top:12px;padding:11px 13px;border:1px dashed #9b7745;opacity:.65;font:700 .85rem Arial,sans-serif}
+.bevis-indhold{margin-top:10px}
+details.bevis>summary:hover,details.opgave>summary:hover{color:#9e1b24}
+#opg-feedback{min-height:1.5em;font-weight:bold}
+.bevistekst{white-space:pre-line}
+.tabelwrap{overflow-x:auto;margin-top:8px}
+.bevistabel{border-collapse:collapse;width:100%;font-size:.95rem}
+.bevistabel th,.bevistabel td{border:1px solid #9b7745;padding:5px 9px;text-align:left}
+.bevistabel th{background:#d8c498;color:#783027}
+.billeder{display:flex;flex-wrap:wrap;gap:12px;margin-top:10px}
+.billeder figure{margin:0;flex:1 1 180px;max-width:100%}
+.billeder img{display:block;max-width:100%;height:auto;border:1px solid #9b7745}
+.billeder figcaption{font-size:.82rem;font-style:italic;margin-top:4px}
 </style>
 </head>
 <body>
 <div id="intro-side">
-<div><p>TOPHEMMELIGT</p><h2>Operation Risalamande</h2></div>
+<div><p>TOP SECRET</p><h2>Operation Risalamande</h2></div>
 <form id="adgang-form">
-  <label for="adgangskode">Indtast adgangskoden for at fortsætte</label>
-  <input id="adgangskode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required aria-label="Adgangskode">
-  <button type="submit">Lås op</button>
+  <label for="adgangskode">Enter the access code to continue</label>
+  <input id="adgangskode" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" required aria-label="Access code">
+  <button type="submit">Unlock</button>
   <p id="adgang-fejl" role="alert" aria-live="polite"></p>
 </form>
-<button id="konvolut" type="button" aria-label="Åbn sagsmappen">
-<span class="bag"></span><span class="brev">DIN MISSION<br>BEGYNDER NU 🎅</span><span class="for"></span><span class="fold"></span><span class="klap"></span><span class="segl">SAGSMAPPE</span>
+<button id="konvolut" type="button" aria-label="Open the case file">
+<span class="bag"></span><span class="brev">YOUR MISSION<br>BEGINS NOW 🎅</span><span class="for"></span><span class="fold"></span><span class="klap"></span><span class="segl">CASE FILE</span>
 </button>
-<p>Tryk på sagsmappen for at åbne efterforskningen</p>
+<p>Click the case file to begin the investigation</p>
 </div>
 
-<aside id="lyd-panel" aria-label="Lydindstillinger">
-  <button id="musik-knap" type="button" aria-pressed="true" title="Slå baggrundsmusik til eller fra">♫ Musik: Til</button>
-  <button id="effekt-knap" type="button" aria-pressed="true" title="Slå lydeffekter til eller fra">✧ Effekter: Til</button>
+<aside id="lyd-panel" aria-label="Sound settings">
+  <button id="musik-knap" type="button" aria-pressed="true" title="Turn background music on or off">♫ Music: On</button>
+  <button id="effekt-knap" type="button" aria-pressed="true" title="Turn sound effects on or off">✧ Effects: On</button>
   <label for="lydstyrke">Vol. <input id="lydstyrke" type="range" min="0" max="100" value="35"></label>
 </aside>
 
 <main>
-<header><div style="font-size:3rem">🎅</div><h1>Operation Risalamande</h1><p id="intro"></p><p id="status"></p>
-<div id="fremskridt" role="progressbar" aria-label="Opklarede sager" aria-valuemin="0"><div id="fremskridt-fyld"></div></div>
+<header><div style="font-size:3rem">🎅</div><h1>Operation Risalamande</h1><p id="status"></p>
+<div id="fremskridt" role="progressbar" aria-label="Solved days" aria-valuemin="0"><div id="fremskridt-fyld"></div></div>
 <p id="fremskridt-tekst"></p></header>
-<div id="test" class="kort" hidden><label>Testtilstand (ses kun lokalt). Vis så mange aktive gåder: <input type="number" id="testantal" min="0" max="5"></label><button type="button" id="nulstil">↺ Nulstil fremskridt</button> <button type="button" id="glem">🔑 Glem adgangskode</button></div>
-<section id="hints" class="kort" hidden><h2>🔎 Dine spor indtil nu</h2><ol id="hintliste"></ol></section>
+<div id="test" class="kort" hidden><label>Test mode (local only). Number of active days: <input type="number" id="testantal" min="0" max="5"></label><button type="button" id="nulstil">↺ Reset progress</button> <button type="button" id="glem">🔑 Forget access code</button></div>
+<section id="hints" class="kort" hidden><h2>🔎 Your clues so far</h2><ol id="hintliste"></ol></section>
 <div id="tavle"><svg id="snor" aria-hidden="true"><polyline/></svg><div id="liste"></div></div>
 <div id="sags-dialog" hidden>
   <section class="sags-indhold" role="dialog" aria-modal="true" aria-labelledby="sags-titel">
-    <div class="sags-top"><div><p class="dato" id="sags-nr">FORTROLIG SAG</p><h2 id="sags-titel">Sagsmappe</h2></div><span class="sags-stempel">TOPHEMMELIGT</span></div>
-    <button type="button" class="sags-luk" id="sags-luk">Luk sagsmappen ✕</button>
+    <div class="sags-top"><div><p class="dato" id="sags-nr">CONFIDENTIAL CASE</p><h2 id="sags-titel">Case File</h2></div><span class="sags-stempel">TOP SECRET</span></div>
+    <button type="button" class="sags-luk" id="sags-luk">Close case file ✕</button>
     <div class="sags-spalter">
     <div>
-    <h3>📄 Sagsbeskrivelse</h3><p id="sags-beskrivelse"></p>
-    <form class="svarfelt" id="sags-form"><label for="sags-svar">Indtast din konklusion</label><input id="sags-svar" autocomplete="off" placeholder="Indtast svar…" required><button type="submit">Indsend svar</button><p id="sags-feedback" role="status" aria-live="polite"></p></form>
+    <h3>📄 Case description</h3><p id="sags-beskrivelse"></p>
+    <div id="sags-opgaver" hidden></div>
+    <form class="svarfelt" id="sags-form"><label for="sags-svar">Enter your conclusion</label><input id="sags-svar" autocomplete="off" placeholder="Enter answer…" required><button type="submit">Submit answer</button><p id="sags-feedback" role="status" aria-live="polite"></p></form>
     <div id="sags-spor" class="spor-boks" hidden></div>
-    <button type="button" class="naeste" id="sags-naeste" hidden>Næste sag →</button>
+    <button type="button" class="naeste" id="sags-naeste" hidden>Next day →</button>
     </div>
     <div>
-    <h3>🧾 Bevismateriale</h3><ul class="bevisliste" id="sags-beviser"></ul>
+    <h3>🧾 Evidence</h3><ul class="bevisliste" id="sags-beviser"></ul>
     </div>
     </div>
   </section>
@@ -339,8 +364,8 @@ const lyd = (() => {
   function setEffects(on){effekterAktive=on;updateButtons();gemValg()}
   function updateButtons(){
     const m=document.getElementById('musik-knap'),e=document.getElementById('effekt-knap');
-    if(m){m.textContent=musikAktiv?'♫ Musik: Til':'♫ Musik: Fra';m.setAttribute('aria-pressed',String(musikAktiv))}
-    if(e){e.textContent=effekterAktive?'✧ Effekter: Til':'✧ Effekter: Fra';e.setAttribute('aria-pressed',String(effekterAktive))}
+    if(m){m.textContent=musikAktiv?'♫ Music: On':'♫ Music: Off';m.setAttribute('aria-pressed',String(musikAktiv))}
+    if(e){e.textContent=effekterAktive?'✧ Effects: On':'✧ Effects: Off';e.setAttribute('aria-pressed',String(effekterAktive))}
   }
   function bind(){
     const styrke=document.getElementById('lydstyrke');
@@ -405,14 +430,106 @@ function visFremskridt(){
  const total=NISSE.gaader.length,loeste=NISSE.gaader.filter((g,i)=>sagsLoeste[i]).length;
  $('fremskridt-fyld').style.width=(total?loeste/total*100:0)+'%';
  $('fremskridt').setAttribute('aria-valuemax',total);$('fremskridt').setAttribute('aria-valuenow',loeste);
- $('fremskridt-tekst').textContent=loeste+' af '+total+' sager opklaret'+(total&&loeste===total?' 🎉':'');
+ $('fremskridt-tekst').textContent=loeste+' of '+total+' days solved'+(total&&loeste===total?' 🎉':'');
 }
 function gemSagsstatus(){try{localStorage.setItem('risalamande_sager_v1',JSON.stringify(sagsLoeste))}catch(e){}}
+// --- Dage med flere opgaver: indhold låses op trin for trin ---
+const SVAR_KEY='risalamande_svar_v2';
+const dagSvar=(()=>{try{return JSON.parse(localStorage.getItem(SVAR_KEY))||{}}catch(e){return {}}})();
+const gemSvar=()=>{try{localStorage.setItem(SVAR_KEY,JSON.stringify(dagSvar))}catch(e){}};
+const belonninger={};
+async function proevOpgave(i,j,svar){
+ const t=await laasOp(NISSE.gaader[i].opgaver[j],svar);
+ if(t===null)return false;
+ belonninger[i+':'+j]=JSON.parse(t);return true;
+}
+async function gendanDag(i){
+ const g=NISSE.gaader[i];if(!g.opgaver)return;
+ for(let j=0;j<g.opgaver.length;j++){
+  const k=i+':'+j;if(belonninger[k])continue;
+  if(typeof dagSvar[k]!=='string')break;
+  if(!(await proevOpgave(i,j,dagSvar[k]))){delete dagSvar[k];break}
+ }
+}
+function opgaveStatus(i){let n=0;const o=NISSE.gaader[i].opgaver;while(n<o.length&&belonninger[i+':'+n])n++;return n}
+function bevisLi(b,j,aaben){
+ const li=el('li');li.style.setProperty('--nr',j);
+ const d=el('details','','bevis');d.dataset.nr=String(j);if(aaben)d.open=true;
+ d.append(el('summary',b.kat));
+ const ind=el('div','','bevis-indhold');
+ if(b.tekst)ind.append(el('div',b.tekst,'bevistekst'));
+ if(b.tabel){const t=el('table','','bevistabel');
+  b.tabel.forEach((r,ri)=>{const tr=el('tr');r.forEach(c=>tr.append(el(ri?'td':'th',c)));t.append(tr)});
+  const w=el('div','','tabelwrap');w.append(t);ind.append(w)}
+ if(b.billeder){const f=el('div','','billeder');
+  b.billeder.forEach(x=>{const fig=el('figure'),im=document.createElement('img');im.src=x.src;im.alt=x.txt||'';fig.append(im);if(x.txt)fig.append(el('figcaption',x.txt));f.append(fig)});
+  ind.append(f)}
+ d.append(ind);li.append(d);
+ return li;
+}
+function visDag(i,behold){
+ const g=NISSE.gaader[i],n=opgaveStatus(i),tot=g.opgaver.length;
+ const aabneBev=new Set(behold?[...document.querySelectorAll('#sags-beviser details[open]')].map(d=>d.dataset.nr):[]);
+ const aabneOpg=new Set(behold?[...document.querySelectorAll('#sags-opgaver details[open]')].map(d=>d.dataset.nr):[]);
+ $('sags-beskrivelse').textContent=g.beskrivelse;
+ const bev=[...g.beviser];
+ for(let j=0;j<n;j++)bev.push(...belonninger[i+':'+j].beviser);
+ $('sags-beviser').replaceChildren(...bev.map((b,j)=>bevisLi(b,j,aabneBev.has(String(j)))));
+ const box=$('sags-opgaver');box.replaceChildren(el('h3','🗝️ Tasks'));
+ g.opgaver.forEach((o,j)=>{
+  if(j>n){box.append(el('div','🔒 Task '+(j+1)+' – locked until task '+j+' is solved','opg-laast'));return}
+  const loest=j<n;
+  const d=el('details','','opgave');d.dataset.nr=String(j);if(aabneOpg.has(String(j)))d.open=true;
+  d.append(el('summary',(loest?'✅ ':'🗝️ ')+'Task '+(j+1)+(loest?' – solved':'')));
+  const ind=el('div','','opg-indhold');
+  ind.append(el('p',o.prompt));
+  if(loest){
+   ind.append(el('p','✅ Task solved – new evidence has been added to the case.','opg-ok'));
+  }else{
+   const f=el('form'),lab=el('label','Your answer'),inp=document.createElement('input'),knap=el('button','Submit answer'),fb=el('p','');
+   lab.htmlFor='opg-svar';inp.id='opg-svar';inp.autocomplete='off';inp.placeholder='Enter answer…';inp.required=true;
+   knap.type='submit';fb.id='opg-feedback';fb.setAttribute('role','status');fb.setAttribute('aria-live','polite');
+   fb.textContent='This task is still under investigation.';
+   f.append(lab,inp,knap,fb);
+   f.addEventListener('submit',async e=>{
+    e.preventDefault();
+    const svar=inp.value;if(!norm(svar))return;
+    knap.disabled=true;
+    const ok=await proevOpgave(i,j,svar);
+    knap.disabled=false;
+    if(ok){
+     dagSvar[i+':'+j]=svar;gemSvar();
+     lyd.playSfx('correct');
+     let antal=28;
+     if(j===tot-1){
+      const nyLoest=!sagsLoeste[i];
+      sagsLoeste[i]=true;gemSagsstatus();visFremskridt();
+      const kortet=document.querySelector('article[data-sag="'+i+'"]');
+      if(kortet&&nyLoest&&!kortet.querySelector('.sagsstatus'))kortet.querySelector('h2').after(el('span','SOLVED','sagsstatus ny'));
+      const loeste=Object.keys(sagsLoeste).filter(k=>sagsLoeste[k]).length;
+      if(loeste===NISSE.gaader.length){antal=70;setTimeout(()=>lyd.playSfx('final'),600)}
+     }
+     konfetti(knap,antal);
+     visDag(i,true);
+    }else{
+     genstart(inp,'ryst');inp.select();
+     fb.textContent='❌ Wrong answer. Review the evidence and try again.';fb.className='fejl';
+     inp.setAttribute('aria-invalid','true');lyd.playSfx('wrong');
+    }
+   });
+   ind.append(f);
+  }
+  d.append(ind);box.append(d);
+ });
+ if(n===tot)box.append(el('p','🎉 All tasks for this day are solved. The case file is closed.','opg-faerdig'));
+ visSpor(i);
+}
+
 let aabneAntal=0;
 function visSpor(i){
  const sp=typeof sagsLoeste[i]==='string'?sagsLoeste[i]:'',b=$('sags-spor');
  b.replaceChildren();b.hidden=!sp;
- if(sp)b.append(el('strong','🔎 DIT SPOR'),el('p',sp));
+ if(sp)b.append(el('strong','🔎 YOUR CLUE'),el('p',sp));
  $('sags-naeste').hidden=!sagsLoeste[i]||i+1>=aabneAntal;
 }
 $('sags-naeste').addEventListener('click',()=>aabnSag(Number($('sags-form').dataset.sag)+1));
@@ -425,14 +542,27 @@ function lukSagsmappe(){
  dialog.classList.add('lukker');
  lukTimer=setTimeout(faerdig,200);
 }
-function aabnSag(i){
- const g=NISSE.gaader[i],d=SAGSDETALJER[i]||{beskrivelse:g.tekst,beviser:[]};
- $('sags-nr').textContent='FORTROLIG SAG · '+String(i+1).padStart(2,'0');
- $('sags-titel').textContent=g.titel;
- $('sags-beskrivelse').textContent=d.beskrivelse+'\n\nOprindelig opgave: '+g.tekst;
+async function aabnSag(i){
+ const g=NISSE.gaader[i];
+ if(g.opgaver){
+  await gendanDag(i);
+  $('sags-form').dataset.sag=String(i);
+  $('sags-form').hidden=true;$('sags-opgaver').hidden=false;
+  $('sags-nr').textContent='CONFIDENTIAL CASE';
+  $('sags-titel').textContent='Case File - Day '+(i+1);
+  clearTimeout(lukTimer);$('sags-dialog').classList.remove('lukker');
+  visDag(i,false);
+  $('sags-dialog').hidden=false;
+  return;
+ }
+ $('sags-form').hidden=false;$('sags-opgaver').hidden=true;
+ const d=SAGSDETALJER[i]||{beskrivelse:g.tekst,beviser:[]};
+ $('sags-nr').textContent='CONFIDENTIAL CASE';
+ $('sags-titel').textContent='Case File - Day '+(i+1);
+ $('sags-beskrivelse').textContent=d.beskrivelse+'\n\nOriginal task: '+g.tekst;
  visSpor(i);
  $('sags-beviser').replaceChildren(...d.beviser.map((b,j)=>{const li=el('li');li.style.setProperty('--nr',j);li.append(el('strong',b[0].toUpperCase()),el('span',b[1]));return li}));
- $('sags-feedback').textContent=sagsLoeste[i]?'✅ Sagen er allerede opklaret.':'Sagen er stadig under efterforskning.';
+ $('sags-feedback').textContent=sagsLoeste[i]?'✅ This day is already solved.':'This day is still under investigation.';
  $('sags-feedback').className=sagsLoeste[i]?'sags-feedback ok':'sags-feedback';
  $('sags-form').dataset.sag=String(i);
  $('sags-svar').value='';
@@ -450,7 +580,7 @@ $('sags-form').addEventListener('submit',async e=>{
  if(!norm(svar))return;
  knap.disabled=true;
  let spor=await laasOp(NISSE.gaader[i],svar);
- if(spor===null&&location.protocol==='file:'&&svar.trim().toUpperCase()==='TRUE')spor='(Testspor – kun synligt i testtilstand)';
+ if(spor===null&&location.protocol==='file:'&&svar.trim().toUpperCase()==='TRUE')spor='(Test clue – only visible in test mode)';
  knap.disabled=false;
  if(spor!==null){
   const nyLoest=!sagsLoeste[i]||typeof sagsLoeste[i]!=='string';
@@ -459,20 +589,20 @@ $('sags-form').addEventListener('submit',async e=>{
   visHints();
   visFremskridt();
   visSpor(i);
-  $('sags-feedback').textContent='✅ Korrekt! Sagen er opklaret.';
+  $('sags-feedback').textContent='✅ Correct! The day is solved.';
   $('sags-feedback').className='sags-feedback ok';
   $('sags-svar').setAttribute('aria-invalid','false');
   lyd.playSfx('correct');
   const kortet=document.querySelector('article[data-sag="'+i+'"]');
   if(kortet&&nyLoest){
-   const maerke=el('span','OPKLARET','sagsstatus ny');
+   const maerke=el('span','SOLVED','sagsstatus ny');
    kortet.querySelector('h2').after(maerke);
   }
   const loeste=Object.keys(sagsLoeste).filter(k=>sagsLoeste[k]).length;
   if(nyLoest){konfetti($('sags-svar'),loeste===NISSE.gaader.length?70:28);if(loeste===NISSE.gaader.length)setTimeout(()=>lyd.playSfx('final'),600)}
  }else{
   genstart($('sags-svar'),'ryst');$('sags-svar').select();
-  $('sags-feedback').textContent='❌ Forkert svar. Gennemgå bevismaterialet, og prøv igen.';
+  $('sags-feedback').textContent='❌ Wrong answer. Review the evidence and try again.';
   $('sags-feedback').className='sags-feedback fejl';
   $('sags-svar').setAttribute('aria-invalid','true');
   lyd.playSfx('wrong');
@@ -514,21 +644,21 @@ async function tegn(){
  visHints();
  const aabne=Math.max(0,Math.min(NISSE.gaader.length,Math.floor(antal)));
  aabneAntal=aabne;
- $('status').textContent=aabne+' af '+NISSE.gaader.length+' sager er frigivet';
+ $('status').textContent=aabne+' of '+NISSE.gaader.length+' days released';
  visFremskridt();
  const kort=NISSE.gaader.map((g,i)=>{
   const aaben=i<aabne;
   const k=el('article','',aaben?'kort dossier':'kort dossier laast');
   k.dataset.sag=String(i);
-  k.append(el('h2',(aaben?'📁 ':'🔒 ')+'Sagsmappe '+String(i+1).padStart(2,'0')+(aaben?': '+g.titel:' — Ikke frigivet')));
+  k.append(el('h2',(aaben?'📁 ':'🔒 ')+'Case File - Day '+(i+1)));
   if(aaben){
-   if(sagsLoeste[i])k.append(el('span','OPKLARET','sagsstatus'));
-   k.append(el('p','Tryk for at åbne sagsmappen og gennemgå sagens dokumenter.'));
-   k.append(el('p','ÅBN SAGSMAPPE →','kort-hjaelp'));
-   k.tabIndex=0;k.setAttribute('role','button');k.setAttribute('aria-label','Åbn sagsmappe '+(i+1)+': '+g.titel);
+   if(sagsLoeste[i])k.append(el('span','SOLVED','sagsstatus'));
+   k.append(el('p','Click to open the case file and review its documents.'));
+   k.append(el('p','OPEN CASE FILE →','kort-hjaelp'));
+   k.tabIndex=0;k.setAttribute('role','button');k.setAttribute('aria-label','Open case file - Day '+(i+1));
    k.addEventListener('click',()=>aabnSag(i));
    k.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();aabnSag(i)}});
-  }else{k.append(el('p','Denne sag er endnu ikke frigivet.'));k.addEventListener('click',()=>genstart(k,'ryst'))}
+  }else{k.append(el('p','This case file has not been released yet.'));k.addEventListener('click',()=>genstart(k,'ryst'))}
   return k;
  });
  $('liste').append(...kort);
@@ -536,12 +666,12 @@ async function tegn(){
  tegnSnor();
 }
 
-skrivemaskine($('intro'),NISSE.intro);
 if(location.protocol==='file:'){$('test').hidden=false;$('testantal').oninput=tegn;
  $('glem').onclick=()=>{try{localStorage.removeItem('risalamande_adgang')}catch(e){}location.reload()};
  $('nulstil').onclick=()=>{
   for(const k in sagsLoeste)delete sagsLoeste[k];
-  try{localStorage.removeItem('risalamande_sager_v1')}catch(e){}
+  for(const k in dagSvar)delete dagSvar[k];for(const k in belonninger)delete belonninger[k];
+  try{localStorage.removeItem('risalamande_sager_v1');localStorage.removeItem(SVAR_KEY)}catch(e){}
   tegn();
  }}
 const a=document.createElement('script');a.src='aktiv.js'+(location.protocol==='file:'?'':'?t='+Date.now());
@@ -563,7 +693,7 @@ adgangForm.addEventListener('submit',e=>{
     lyd.playSfx('unlock');
     k.classList.add('klar');
   }else{
-    adgangFejl.textContent='Forkert adgangskode. Prøv igen!';
+    adgangFejl.textContent='Wrong access code. Try again!';
     genstart(adgangFelt,'ryst');
     lyd.playSfx('wrong');
     adgangFelt.select();

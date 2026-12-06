@@ -1,2 +1,2 @@
-// Ret tallet for at aktivere gåder (0-5)
+// Change the number to activate days (0-5)
 window.AKTIVE = 0;
